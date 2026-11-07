@@ -1,0 +1,239 @@
+{
+  "hardware": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "intra_op_threads": 4,
+    "torch_threads": 4,
+    "os": "Windows-10-10.0.19045-SP0",
+    "onnxruntime": "1.31.1",
+    "torch": "2.11.0+cu128"
+  },
+  "protocol": "* end-to-end latency per message = tokenisation + inference, batch 1, after 20 warm-up calls,\n  measured on a fixed random sample (seed 42) of `N_LATENCY` test messages; p50 / p95 / mean, plus\n  batch-1 throughput (1 / mean);\n* accuracy / macro-F1 on the full 3,080-row test set at batch 1 (exactly how the API serves);\n* reference = the same checkpoint in PyTorch fp32 eager on the same CPU / thread count.",
+  "served_model": "lora_distilroberta-base",
+  "models": [
+    {
+      "run_name": "lora_distilroberta-base",
+      "params": 82177613,
+      "int8_selected": "streaming_per_channel",
+      "int8_val_macro_f1_by_candidate": {
+        "onnxruntime_per_tensor": 0.9221329629091942,
+        "streaming_per_tensor": 0.9228924934913624,
+        "streaming_per_channel": 0.9286842183366759
+      },
+      "streaming_quantizer_stats": {
+        "streaming_per_tensor": {
+          "matmul_quantized": 36,
+          "gather_quantized": 2,
+          "fp32_params": 712542,
+          "int8_params": 81465600,
+          "per_channel": false
+        },
+        "streaming_per_channel": {
+          "matmul_quantized": 36,
+          "gather_quantized": 2,
+          "fp32_params": 712542,
+          "int8_params": 81465600,
+          "per_channel": true
+        }
+      },
+      "variants": {
+        "pytorch_fp32": {
+          "latency_ms_p50": 43.50919998250902,
+          "latency_ms_p95": 66.39638504711903,
+          "latency_ms_mean": 45.98743559932336,
+          "throughput_msgs_per_s_batch1": 21.74506986457652,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9366883116883117,
+          "test_macro_f1": 0.9365111547811928,
+          "size_mb": 328.710452,
+          "note": "eager PyTorch (LoRA merged); size = fp32 weights; accuracy at batch 64"
+        },
+        "onnx_fp32": {
+          "latency_ms_p50": 17.377449898049235,
+          "latency_ms_p95": 29.66823501046745,
+          "latency_ms_mean": 18.671669005881995,
+          "throughput_msgs_per_s_batch1": 53.55707621450324,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9366883116883117,
+          "test_macro_f1": 0.9365111547811928,
+          "prediction_agreement_with_pytorch": 1.0,
+          "size_mb": 329.410166,
+          "max_abs_logit_diff_vs_pytorch": 4.1961669921875e-05
+        },
+        "onnx_int8": {
+          "latency_ms_p50": 6.989949964918196,
+          "latency_ms_p95": 11.334100016392764,
+          "latency_ms_mean": 7.432792597915977,
+          "throughput_msgs_per_s_batch1": 134.53893497315966,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9337662337662338,
+          "test_macro_f1": 0.9334879560733249,
+          "prediction_agreement_with_pytorch": 0.9850649350649351,
+          "size_mb": 85.086628,
+          "int8_method": "streaming_per_channel"
+        },
+        "int8_candidate_onnxruntime_per_tensor": {
+          "latency_ms_p50": 8.262299932539463,
+          "latency_ms_p95": 12.660554982721804,
+          "latency_ms_mean": 8.464676597621292,
+          "throughput_msgs_per_s_batch1": 118.13800426598883,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.935064935064935,
+          "test_macro_f1": 0.9348639121464769,
+          "prediction_agreement_with_pytorch": 0.9840909090909091,
+          "size_mb": 82.5798
+        },
+        "int8_candidate_streaming_per_tensor": {
+          "latency_ms_p50": 9.394449996761978,
+          "latency_ms_p95": 14.123464957810937,
+          "latency_ms_mean": 9.782318592071533,
+          "throughput_msgs_per_s_batch1": 102.22525371546267,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.936038961038961,
+          "test_macro_f1": 0.9358652344292888,
+          "prediction_agreement_with_pytorch": 0.9824675324675325,
+          "size_mb": 84.879088
+        }
+      },
+      "int8_vs_pytorch_fp32": {
+        "size_reduction_x": 3.863244551188466,
+        "p50_speedup_x": 6.22453668493723,
+        "accuracy_delta_pts": -0.29220779220778814,
+        "macro_f1_delta_pts": -0.30231987078679357
+      },
+      "int8_vs_onnx_fp32": {
+        "size_reduction_x": 3.8714680995467345,
+        "p50_speedup_x": 2.4860621299529724,
+        "accuracy_delta_pts": -0.29220779220778814,
+        "macro_f1_delta_pts": -0.30231987078679357
+      },
+      "serving_calibration": {
+        "temperature": 1.8089160804216904,
+        "threshold": 0.8880735427271294,
+        "target_precision": 0.98,
+        "fitted_on": "val (1,000 rows), INT8 ONNX logits",
+        "test_routing": {
+          "threshold": 0.8880735427271294,
+          "n": 3080,
+          "n_auto_routed": 2577,
+          "n_to_human": 503,
+          "auto_routed_share": 0.8366883116883117,
+          "auto_routed_precision": 0.983313930927435,
+          "auto_routed_errors": 43,
+          "human_queue_model_accuracy": 0.679920477137177
+        },
+        "test_ece_before_temperature": 0.03678232458042006,
+        "test_ece_after_temperature": 0.0072273833278380046
+      },
+      "peak_rss_gb": {
+        "after_load": 1.216421888,
+        "after_export": 1.67581696,
+        "after_quantize": 2.967126016,
+        "end": 2.967126016
+      }
+    },
+    {
+      "run_name": "full_ft_distilroberta-base",
+      "params": 82177613,
+      "int8_selected": "streaming_per_channel",
+      "int8_val_macro_f1_by_candidate": {
+        "onnxruntime_per_tensor": 0.9085840475894833,
+        "streaming_per_tensor": 0.9123924548301913,
+        "streaming_per_channel": 0.9162102832522602
+      },
+      "streaming_quantizer_stats": {
+        "streaming_per_tensor": {
+          "matmul_quantized": 36,
+          "gather_quantized": 2,
+          "fp32_params": 712542,
+          "int8_params": 81465600,
+          "per_channel": false
+        },
+        "streaming_per_channel": {
+          "matmul_quantized": 36,
+          "gather_quantized": 2,
+          "fp32_params": 712542,
+          "int8_params": 81465600,
+          "per_channel": true
+        }
+      },
+      "variants": {
+        "pytorch_fp32": {
+          "latency_ms_p50": 55.60445005539805,
+          "latency_ms_p95": 84.99836515402419,
+          "latency_ms_mean": 57.70231439964846,
+          "throughput_msgs_per_s_batch1": 17.33032739508439,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9188311688311688,
+          "test_macro_f1": 0.91885055381551,
+          "size_mb": 328.710452,
+          "note": "eager PyTorch (LoRA merged); size = fp32 weights; accuracy at batch 64"
+        },
+        "onnx_fp32": {
+          "latency_ms_p50": 15.352349961176515,
+          "latency_ms_p95": 22.96514994231983,
+          "latency_ms_mean": 15.886527001857758,
+          "throughput_msgs_per_s_batch1": 62.946419937036005,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9188311688311688,
+          "test_macro_f1": 0.91885055381551,
+          "prediction_agreement_with_pytorch": 1.0,
+          "size_mb": 329.410166,
+          "max_abs_logit_diff_vs_pytorch": 1.430511474609375e-05
+        },
+        "onnx_int8": {
+          "latency_ms_p50": 5.027399980463088,
+          "latency_ms_p95": 8.373875054530798,
+          "latency_ms_mean": 5.432733398396522,
+          "throughput_msgs_per_s_batch1": 184.0694042330793,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9168831168831169,
+          "test_macro_f1": 0.9169479457039049,
+          "prediction_agreement_with_pytorch": 0.9899350649350649,
+          "size_mb": 85.086628,
+          "int8_method": "streaming_per_channel"
+        },
+        "int8_candidate_onnxruntime_per_tensor": {
+          "latency_ms_p50": 5.270150024443865,
+          "latency_ms_p95": 8.264194824732838,
+          "latency_ms_mean": 5.6460857996717095,
+          "throughput_msgs_per_s_batch1": 177.1138511671475,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9133116883116883,
+          "test_macro_f1": 0.9133819747526689,
+          "prediction_agreement_with_pytorch": 0.9834415584415584,
+          "size_mb": 82.579801
+        },
+        "int8_candidate_streaming_per_tensor": {
+          "latency_ms_p50": 5.467399954795837,
+          "latency_ms_p95": 8.757699863053858,
+          "latency_ms_mean": 5.848207204602659,
+          "throughput_msgs_per_s_batch1": 170.99257345276337,
+          "n_latency_msgs": 500,
+          "test_accuracy": 0.9159090909090909,
+          "test_macro_f1": 0.9157326161160079,
+          "prediction_agreement_with_pytorch": 0.9857142857142858,
+          "size_mb": 84.879088
+        }
+      },
+      "int8_vs_pytorch_fp32": {
+        "size_reduction_x": 3.863244551188466,
+        "p50_speedup_x": 11.060279721422955,
+        "accuracy_delta_pts": -0.1948051948051921,
+        "macro_f1_delta_pts": -0.19026081116050308
+      },
+      "int8_vs_onnx_fp32": {
+        "size_reduction_x": 3.8714680995467345,
+        "p50_speedup_x": 3.053735533444142,
+        "accuracy_delta_pts": -0.1948051948051921,
+        "macro_f1_delta_pts": -0.19026081116050308
+      },
+      "serving_calibration": null,
+      "peak_rss_gb": {
+        "after_load": 2.967126016,
+        "after_export": 2.967126016,
+        "after_quantize": 3.381379072,
+        "end": 3.381379072
+      }
+    }
+  ]
+}

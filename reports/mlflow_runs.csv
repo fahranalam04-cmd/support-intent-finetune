@@ -1,0 +1,20 @@
+run_name,family,stage,start_time,run_id,val_accuracy,val_macro_f1,test_accuracy,test_macro_f1,test_ece,test_ece_after_temperature,temperature,train_wall_seconds,peak_vram_allocated_gb,trainable_share_pct,test_auto_routed_share,test_auto_routed_precision,threshold,model_id,method,lr,max_epochs,train_fraction,n_train,features,C,scoring,trainable_params
+tfidf_search_word12_C3,tfidf_logreg,hparam_search,2026-11-07 08:52:17.032+00:00,20551cdfe4e042d0b30f90eb0aafe397,0.87000,0.86681,,,,,,,,,,,,,,,,,,word12,3.0,,
+tfidf_search_word12_C10,tfidf_logreg,hparam_search,2026-11-07 08:52:35.907+00:00,561513373bd1431ea8690842e1214fc5,0.87900,0.87695,,,,,,,,,,,,,,,,,,word12,10.0,,
+tfidf_search_word12_C30,tfidf_logreg,hparam_search,2026-11-07 08:52:52.693+00:00,14d442c5e01d41acbc36d47bf7c71ae4,0.87400,0.87305,,,,,,,,,,,,,,,,,,word12,30.0,,
+tfidf_search_word12_C100,tfidf_logreg,hparam_search,2026-11-07 08:53:08.033+00:00,aca57ab9a63e4656a3f4391b54185b2f,0.87600,0.87409,,,,,,,,,,,,,,,,,,word12,100.0,,
+tfidf_search_word12+char25_C3,tfidf_logreg,hparam_search,2026-11-07 08:53:26.286+00:00,ce884a15d0b6422daf6d31453d4ec16d,0.90400,0.90031,,,,,,,,,,,,,,,,,,word12+char25,3.0,,
+tfidf_search_word12+char25_C10,tfidf_logreg,hparam_search,2026-11-07 08:54:00.282+00:00,fa4dfd46e4ff45df821888716d47c577,0.90600,0.90313,,,,,,,,,,,,,,,,,,word12+char25,10.0,,
+tfidf_search_word12+char25_C30,tfidf_logreg,hparam_search,2026-11-07 08:54:47.029+00:00,63c28f68f9a749019395bc879120c64e,0.90600,0.90522,,,,,,,,,,,,,,,,,,word12+char25,30.0,,
+tfidf_search_word12+char25_C100,tfidf_logreg,hparam_search,2026-11-07 08:55:22.093+00:00,17af4ab31c0045dfa3a280518c8c0b18,0.90100,0.89853,,,,,,,,,,,,,,,,,,word12+char25,100.0,,
+tfidf_logreg,tfidf_logreg,final,2026-11-07 08:55:48.060+00:00,74e5c1b535304ce4bd715b10b1ca594c,0.90600,0.90522,0.91331,0.91352,0.04695,0.01810,0.84971,,,,,,,,,,,,,word12+char25,30.0,,
+qwen2.5-1.5b-instruct_zeroshot,zero_shot_llm,final,2026-11-07 09:16:40.434+00:00,038d9cf92f4048e1b25fc50f0d8e636a,0.47100,0.44659,0.49221,0.46293,0.35519,0.05378,3.22439,,,,,,,,,,,,,,,sum-minus-null,
+full_ft_distilroberta-base,encoder_full,final,2026-11-07 09:28:12.807+00:00,982d428b7a724abcb1261bdee0f7e2f5,0.91300,0.91476,0.91883,0.91885,0.01324,0.01145,0.97825,134.87161,2.10554,100.00000,,,,distilbert/distilroberta-base,full,8e-05,15,1.0,8992,,,,82177613
+lora_distilroberta-base,encoder_lora,final,2026-11-07 09:31:36.912+00:00,926c4dc661034c89a114f3d6bc4429f3,0.92700,0.92863,0.93734,0.93718,0.03601,0.01154,1.85436,175.28574,0.98655,1.14960,,,,distilbert/distilroberta-base,lora,0.001,15,1.0,8992,,,,944717
+lora_roberta-large,encoder_lora,final,2026-11-07 09:51:51.564+00:00,b8b93876b816434f875d438293dca768,0.92500,0.92664,0.93929,0.93924,0.01902,0.01389,1.33586,997.73168,4.62527,0.76002,,,,FacebookAI/roberta-large,lora,0.0005,12,1.0,8992,,,,2701389
+calibration_routing,,calibration,2026-11-07 13:35:31.235+00:00,a79a3fceb3374851b663bbfc01af8c15,,,,,,,1.85436,,,,0.82890,0.98512,0.90235,,,,,,,,,,
+lora_distilroberta-base_frac010,encoder_lora,learning_curve,2026-11-07 13:36:28.306+00:00,17047203c85d4d0db5f03fc0b29ea14d,0.82000,0.81732,0.81494,0.81321,0.05776,0.01623,1.27826,29.76587,0.98080,1.14960,,,,distilbert/distilroberta-base,lora,0.001,48,0.1,899,,,,944717
+lora_distilroberta-base_frac025,encoder_lora,learning_curve,2026-11-07 13:37:34.741+00:00,3809bea5ede545d6aca73ea629bcaf50,0.87700,0.87597,0.88182,0.88134,0.05567,0.01969,1.63755,61.15781,0.98585,1.14960,,,,distilbert/distilroberta-base,lora,0.001,30,0.25,2246,,,,944717
+lora_distilroberta-base_frac050,encoder_lora,learning_curve,2026-11-07 13:39:58.228+00:00,caea75c4888443a8a6a7d4fa9a45c4e7,0.89700,0.89921,0.90909,0.90872,0.05493,0.00880,1.90776,138.41819,0.98133,1.14960,,,,distilbert/distilroberta-base,lora,0.001,22,0.5,4495,,,,944717
+onnx_int8_optimization,,optimization,2026-11-07 14:02:07.723+00:00,d0b2242783c34d02bcf5f290dd9a5bb8,,,,,,,,,,,,,,,,,,,,,,,
+register_serving_bundle,,registry,2026-11-07 14:02:53.073+00:00,00ef3ad8f3fa449c875ce4b2b44a3fe1,,,0.93377,0.93349,,,,,,,,,,,,,,,,,,,

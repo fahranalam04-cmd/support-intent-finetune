@@ -62,18 +62,20 @@ def learning_curve(plt) -> None:
     methods = list(dict.fromkeys(r["method"] for r in lc))
     enc = next(m for m in methods if m != "tfidf_logreg")
     fig, ax = plt.subplots(figsize=(7.2, 3.8), dpi=150)
-    for m, color, label in ((enc, BLUE, ladder[enc]["label"]), ("tfidf_logreg", ORANGE, "TF-IDF + LogReg")):
+    series = ((enc, BLUE, ladder[enc]["label"], 7), ("tfidf_logreg", ORANGE, "TF-IDF + LogReg", -15))
+    for m, color, label, dy in series:  # dy: label above the upper line, below the lower one
         pts = sorted((r["n_train"], 100 * r["test_macro_f1"]) for r in lc if r["method"] == m)
         xs, ys = zip(*pts, strict=True)
         ax.plot(xs, ys, color=color, lw=2, solid_capstyle="round", label=label, zorder=3)
         ax.scatter(xs, ys, s=45, color=color, edgecolor=SURFACE, linewidth=2, zorder=4)
-        ax.annotate(f"{ys[0]:.1f}", (xs[0], ys[0]), textcoords="offset points", xytext=(6, -12), color=INK2)
-        ax.annotate(f"{ys[-1]:.1f}", (xs[-1], ys[-1]), textcoords="offset points", xytext=(-8, 8), color=INK2)
+        for x, y, ha in ((xs[0], ys[0], "left"), (xs[-1], ys[-1], "right")):
+            ax.annotate(f"{y:.1f}", (x, y), textcoords="offset points", xytext=(0, dy), ha=ha, color=INK2)
     zs = ladder.get("qwen2.5-1.5b-instruct_zeroshot")
     if zs:
         v = 100 * zs["test_macro_f1"]
         ax.axhline(v, color=MUTED, lw=1)
-        ax.text(ax.get_xlim()[0] * 1.05, v + 1.2, f"Qwen2.5-1.5B zero-shot (0 labels): {v:.1f}", color=INK2)
+        x0 = min(r["n_train"] for r in lc)
+        ax.text(x0, v + 1.2, f"Qwen2.5-1.5B zero-shot (0 labels): {v:.1f}", color=INK2)
     ax.set_xscale("log")
     xt = sorted({r["n_train"] for r in lc})
     ax.set_xticks(xt, [f"{x:,}" for x in xt])

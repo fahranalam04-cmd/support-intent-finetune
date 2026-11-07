@@ -1,0 +1,13 @@
+{
+  "tracking_uri": "sqlite:///<ML_MODELS_ROOT>/intent/mlflow.db (local, no server)",
+  "experiment": "banking77-intent-routing",
+  "n_runs": 19,
+  "runs_by_stage": {
+    "hparam_search": 8,
+    "final": 5,
+    "learning_curve": 3,
+    "calibration": 1,
+    "optimization": 1,
+    "registry": 1
+  }
+}

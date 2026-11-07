@@ -1,0 +1,20 @@
+{
+  "registered_model": "banking77-intent-router",
+  "version": 1,
+  "alias": "champion",
+  "run_id": "00ef3ad8f3fa449c875ce4b2b44a3fe1",
+  "source_run": "lora_distilroberta-base",
+  "model_uri": "models:/m-d130cf5be8584eb3b1e90920054d167b",
+  "smoke_test_predictions": [
+    {
+      "intent": "card_arrival",
+      "confidence": 0.9905980352995172,
+      "auto_route": true
+    },
+    {
+      "intent": "change_pin",
+      "confidence": 0.9978665145973395,
+      "auto_route": true
+    }
+  ]
+}

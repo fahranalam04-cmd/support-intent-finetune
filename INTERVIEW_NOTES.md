@@ -51,8 +51,10 @@ The served INT8 model gets its own temperature and threshold, re-fitted on its o
 about the PyTorch model itself). INT8 comes from my streaming quantiser (`quantize.py`): it rewrites each
 MatMul with a constant weight into onnxruntime's `DynamicQuantizeMatMul` (int8 symmetric weights,
 uint8 dynamic activations) and quantises the embedding tables (Gather + DequantizeLinear), one tensor at
-a time straight from the external-data file. onnxruntime's own `quantize_dynamic` is run as a reference
-on a TorchScript export and reported side by side in `reports/onnx_benchmark.json`.
+a time straight from the external-data file. For models small enough, onnxruntime's own
+`quantize_dynamic` (on a TorchScript export) is a second candidate; the INT8 file that ships is the
+candidate with the best *validation* macro-F1, and every candidate's test numbers are reported in
+`reports/onnx_benchmark.json`.
 
 **Serving.** FastAPI `/predict` returns top-k intents with calibrated confidence and `auto_route =
 confidence >= threshold`. The serving path needs only onnxruntime + tokenizers (no torch), so the
@@ -68,9 +70,11 @@ per-epoch curves, final metrics and its report JSON; the INT8 bundle is register
 - **bf16 for LLM scoring.** Prefix-cached scores drifted up to ~1.2 nats from a single joint forward
   pass in bfloat16; in float16 the packed-vs-naive gap is <= 0.06 nats. Switched to fp16.
 - **onnxruntime's quantiser on the torch.export graph** failed shape inference (a stale value_info
-  shape on the classifier head), and on the TorchScript graph it peaked at ~4x the fp32 model size in
-  RAM; the ORT transformer graph optimiser peaked at ~7x. On a shared 16 GB laptop that rules them out
-  for RoBERTa-large, which is why the streaming quantiser exists.
+  shape on the classifier head). On the TorchScript graph it works, but in a one-off profiling run (not
+  part of the pipeline, so not in `reports/`) it peaked at ~4x the fp32 model size in RAM, and the ORT
+  transformer graph optimiser at ~7x; the TorchScript exporter itself added ~3x. With a ~3.5 GB RAM budget
+  that rules them out for RoBERTa-large (1.4 GB fp32), hence torch.export + the streaming quantiser
+  (peak ~0.5 GB for the 330 MB model in the same profiling run).
 - **Full fine-tuning lost to LoRA on DistilRoBERTa** (91.9% vs 93.7% test accuracy). Full FT peaked at
   epoch 3 and then drifted down on val while train loss kept falling: it overfits ~9K examples at
   lr 8e-5. I did not sweep its learning rate (GPU budget), so "LoRA beats full FT" holds for these
