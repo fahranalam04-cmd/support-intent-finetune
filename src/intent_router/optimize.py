@@ -1,8 +1,14 @@
-"""Optimisation: export to ONNX, fuse, INT8 dynamic quantisation, CPU benchmark, serving bundle.
+"""Optimisation: export to ONNX, INT8 dynamic quantisation, CPU benchmark, serving bundle.
+
+Export uses the torch.export-based ONNX exporter with weights in an external-data file (peak RAM ~ the
+PyTorch model itself). INT8 uses `quantize.quantize_streaming` (see that module for why); for models small
+enough, onnxruntime's own `quantize_dynamic` is run on a TorchScript export as a reference implementation
+and both are reported side by side.
 
 Benchmark protocol (CPU only, CUDA hidden):
 * end-to-end latency per message = tokenisation + inference, batch 1, after 20 warm-up calls,
-  measured on the first `N_LATENCY` test messages; p50 / p95 / mean, plus batch-1 throughput (1 / mean);
+  measured on a fixed random sample (seed 42) of `N_LATENCY` test messages; p50 / p95 / mean, plus
+  batch-1 throughput (1 / mean);
 * accuracy / macro-F1 on the full 3,080-row test set at batch 1 (exactly how the API serves);
 * reference = the same checkpoint in PyTorch fp32 eager on the same CPU / thread count.
 """
@@ -23,6 +29,7 @@ from intent_router import config, tracking
 from intent_router.calibration import fit_temperature, routing_report, select_threshold
 from intent_router.data import Splits, load_splits
 from intent_router.metrics import evaluate_probs, softmax
+from intent_router.quantize import quantize_streaming
 
 THREADS = 4
 N_LATENCY = 500
@@ -85,7 +92,7 @@ def load_torch_model(run_name: str):
     return model.eval(), tok, int(p["max_len"])
 
 
-def export_onnx(model, tok, out_path: Path) -> None:
+def _wrapper(model):
     import torch
 
     class Wrapper(torch.nn.Module):
@@ -96,15 +103,46 @@ def export_onnx(model, tok, out_path: Path) -> None:
         def forward(self, input_ids, attention_mask):
             return self.m(input_ids=input_ids, attention_mask=attention_mask).logits
 
-    enc = tok(
+    return Wrapper(model).eval()
+
+
+def _example(tok):
+    return tok(
         ["how do i activate my new card", "my transfer has not arrived yet, what should i do?"],
         padding=True,
         return_tensors="pt",
     )
+
+
+def export_onnx(model, tok, out_path: Path) -> None:
+    """torch.export-based exporter; weights streamed to `<out_path>.data`."""
+    import torch
+
+    enc = _example(tok)
+    batch, seq = torch.export.Dim("batch", min=1, max=1024), torch.export.Dim("seq", min=2, max=512)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with torch.no_grad():
         torch.onnx.export(
-            Wrapper(model).eval(),
+            _wrapper(model),
+            (enc["input_ids"], enc["attention_mask"]),
+            str(out_path),
+            input_names=["input_ids", "attention_mask"],
+            output_names=["logits"],
+            dynamic_shapes={"input_ids": {0: batch, 1: seq}, "attention_mask": {0: batch, 1: seq}},
+            dynamo=True,
+            external_data=True,
+            optimize=True,
+        )
+
+
+def export_onnx_legacy(model, tok, out_path: Path) -> None:
+    """TorchScript exporter: only used to feed onnxruntime's reference quantiser."""
+    import torch
+
+    enc = _example(tok)
+    with torch.no_grad():
+        torch.onnx.export(
+            _wrapper(model),
             (enc["input_ids"], enc["attention_mask"]),
             str(out_path),
             input_names=["input_ids", "attention_mask"],
@@ -120,32 +158,10 @@ def export_onnx(model, tok, out_path: Path) -> None:
         )
 
 
-def fuse(in_path: Path, out_path: Path, num_heads: int, hidden: int) -> bool:
-    """ORT transformer fusions (attention / LayerNorm / GELU). Returns False if it could not be applied."""
-    try:
-        from onnxruntime.transformers import optimizer
-
-        m = optimizer.optimize_model(str(in_path), model_type="bert", num_heads=num_heads, hidden_size=hidden)
-        m.save_model_to_file(str(out_path))
-        print(f"[optimize] fused ops: {m.get_fused_operator_statistics()}", flush=True)
-        return True
-    except Exception as e:  # pragma: no cover - environment dependent
-        print(f"[optimize] fusion skipped: {e!r}", flush=True)
-        return False
-
-
-def quantize(in_path: Path, out_path: Path, per_channel: bool) -> None:
-    import onnx
+def ort_quantize(in_path: Path, out_path: Path, per_channel: bool) -> None:
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
-    # Fused com.microsoft ops (Attention, SkipLayerNorm) defeat ONNX shape inference; their outputs are fp32.
-    quantize_dynamic(
-        str(in_path),
-        str(out_path),
-        weight_type=QuantType.QInt8,
-        per_channel=per_channel,
-        extra_options={"DefaultTensorType": onnx.TensorProto.FLOAT},
-    )
+    quantize_dynamic(str(in_path), str(out_path), weight_type=QuantType.QInt8, per_channel=per_channel)
 
 
 def file_mb(path: Path) -> float:
@@ -154,10 +170,11 @@ def file_mb(path: Path) -> float:
 
 
 def latency(fn, texts: list[str]) -> dict[str, float]:
-    for t in texts[:N_WARMUP]:
+    sample = [texts[i] for i in np.random.default_rng(config.SEED).permutation(len(texts))[:N_LATENCY]]
+    for t in sample[:N_WARMUP]:
         fn([t])
     ms = []
-    for t in texts[:N_LATENCY]:
+    for t in sample:
         t0 = time.perf_counter()
         fn([t])
         ms.append((time.perf_counter() - t0) * 1e3)
@@ -222,6 +239,7 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
         {"source_run": run_name, "max_len": max_len, "pad_token": tok.pad_token, "version": run_name},
     )
 
+    mem = {"after_load": peak_rss_gb()}
     # --- PyTorch fp32 reference on CPU
     tfn = _torch_fn(model, tok, max_len)
     rows: dict[str, dict[str, Any]] = {}
@@ -236,28 +254,31 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
     }
     print(f"[optimize] {run_name} pytorch fp32: {rows['pytorch_fp32']}", flush=True)
 
-    # --- export + fuse
-    raw = out_dir / "model_fp32_raw.onnx"
-    export_onnx(model, tok, raw)
-    cfg = model.config
+    # --- export (torch.export -> ONNX, external weights)
+    fp32 = out_dir / "model_fp32.onnx"
+    export_onnx(model, tok, fp32)
+    mem["after_export"] = peak_rss_gb()
+    # --- reference: onnxruntime's own quantiser on a TorchScript export (only where it fits in RAM)
+    ref_int8 = out_dir / "reference_int8_ort.onnx"
+    if n_params < 150e6:
+        legacy = out_dir / "reference_fp32_torchscript.onnx"
+        export_onnx_legacy(model, tok, legacy)
+        ort_quantize(legacy, ref_int8, per_channel=False)
+        legacy.unlink()
     del model, tfn
     gc.collect()
-    fused = out_dir / "model_fp32.onnx"
-    if not fuse(raw, fused, cfg.num_attention_heads, cfg.hidden_size):
-        shutil.copy2(raw, fused)
-    raw.unlink()
-    gc.collect()
 
-    # --- INT8 dynamic quantisation: per-tensor vs per-channel weights, chosen on validation macro-F1
-    val_choice = {}
+    # --- INT8 (streaming quantiser): per-tensor vs per-column weight scales, chosen on val macro-F1
+    val_choice, qstats = {}, {}
     for pc in (False, True):
         q = out_dir / f"model_int8{'_pc' if pc else ''}.onnx"
-        quantize(fused, q, per_channel=pc)
+        qstats[f"per_channel={pc}"] = quantize_streaming(fp32, q, per_channel=pc)
         pred = OnnxIntentPredictor(out_dir, model_file=q.name, threads=THREADS)
         vl = logits_batch1(pred.logits, s.val_text)
         val_choice[f"per_channel={pc}"] = evaluate_probs(softmax(vl), s.val_label, s.label_names)["macro_f1"]
         del pred
         gc.collect()
+    mem["after_quantize"] = peak_rss_gb()
     per_channel = val_choice["per_channel=True"] > val_choice["per_channel=False"]
     int8 = out_dir / "model_int8.onnx"
     if per_channel:
@@ -267,7 +288,11 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
     print(f"[optimize] int8 val macro-F1 {val_choice} -> per_channel={per_channel}", flush=True)
 
     serving_cal = None
-    for variant, fname in (("onnx_fp32", "model_fp32.onnx"), ("onnx_int8", "model_int8.onnx")):
+    variants = [("onnx_fp32", "model_fp32.onnx"), ("onnx_int8", "model_int8.onnx")]
+    if ref_int8.exists():
+        variants.append(("reference_onnxruntime_int8", ref_int8.name))
+    int8_pred = None
+    for variant, fname in variants:
         pred = OnnxIntentPredictor(out_dir, model_file=fname, threads=THREADS)
         lat = latency(pred.logits, s.test_text)
         logits = logits_batch1(pred.logits, s.test_text)
@@ -278,6 +303,12 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
         }
         if variant == "onnx_fp32":
             rows[variant]["max_abs_logit_diff_vs_pytorch"] = float(np.abs(logits - t_logits).max())
+        if variant == "onnx_int8":
+            int8_pred = logits.argmax(1)
+        if variant == "reference_onnxruntime_int8":
+            agree = float((logits.argmax(1) == int8_pred).mean())
+            rows[variant]["prediction_agreement_with_streaming_int8"] = agree
+            rows[variant]["note"] = "onnxruntime quantize_dynamic on a TorchScript export (reference only)"
         if variant == "onnx_int8" and calibrate_for_serving:
             # the served model is INT8, so its temperature / threshold are re-fitted on its own val logits
             vl = logits_batch1(pred.logits, s.val_text)
@@ -302,6 +333,8 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
         "params": n_params,
         "int8_per_channel": per_channel,
         "int8_val_macro_f1_choice": val_choice,
+        "int8_quantizer": "intent_router.quantize.quantize_streaming",
+        "int8_quantizer_stats": qstats[f"per_channel={per_channel}"],
         "variants": rows,
         "int8_vs_pytorch_fp32": {
             "size_reduction_x": pt_["size_mb"] / i8["size_mb"],
@@ -316,7 +349,7 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
             "macro_f1_delta_pts": 100 * (i8["test_macro_f1"] - fp["test_macro_f1"]),
         },
         "serving_calibration": serving_cal,
-        "peak_rss_gb": peak_rss_gb(),
+        "peak_rss_gb": {**mem, "end": peak_rss_gb()},
     }
     if serving_cal is not None:
         write_bundle(

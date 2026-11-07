@@ -29,7 +29,7 @@ COM_MS = "com.microsoft"
 
 
 def symmetric_int8(w: np.ndarray, per_column: bool) -> tuple[np.ndarray, np.ndarray]:
-    """Symmetric int8 in [-127, 127]; per_column -> one scale per output column (axis 1 of a [K, N] weight)."""
+    """Symmetric int8 in [-127, 127]; per_column -> one scale per output column of a [K, N] weight."""
     absmax = np.abs(w).max(axis=0) if per_column else np.abs(w).max()
     scale = np.maximum(np.asarray(absmax, dtype=np.float32) / 127.0, np.float32(1e-12))
     q = np.clip(np.rint(w / scale), -127, 127).astype(np.int8)
@@ -44,7 +44,9 @@ def _load_array(t, base_dir: Path) -> np.ndarray:
     info = {e.key: e.value for e in t.external_data}
     dtype = np.dtype(helper.tensor_dtype_to_np_dtype(t.data_type))
     count = int(info["length"]) // dtype.itemsize
-    arr = np.fromfile(base_dir / info["location"], dtype=dtype, count=count, offset=int(info.get("offset", 0)))
+    arr = np.fromfile(
+        base_dir / info["location"], dtype=dtype, count=count, offset=int(info.get("offset", 0))
+    )
     return arr.reshape(tuple(t.dims))
 
 
@@ -77,7 +79,11 @@ def quantize_streaming(
             qn, sn, zn = add_q(w_name, _load_array(inits[w_name], src.parent), per_channel)
             new_nodes.append(
                 helper.make_node(
-                    "DynamicQuantizeMatMul", [n.input[0], qn, sn, zn], list(n.output), name=n.name, domain=COM_MS
+                    "DynamicQuantizeMatMul",
+                    [n.input[0], qn, sn, zn],
+                    list(n.output),
+                    name=n.name,
+                    domain=COM_MS,
                 )
             )
             stats["matmul_quantized"] += 1

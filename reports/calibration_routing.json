@@ -1,0 +1,401 @@
+{
+  "model": "lora_distilroberta-base",
+  "temperature": 1.8543636541263508,
+  "test_ece": {
+    "before": 0.036011881159292145,
+    "after": 0.011535645541883924
+  },
+  "target_precision": 0.98,
+  "primary": {
+    "target_precision": 0.98,
+    "threshold": 0.9023456336990503,
+    "val": {
+      "threshold": 0.9023456336990503,
+      "n": 1000,
+      "n_auto_routed": 831,
+      "n_to_human": 169,
+      "auto_routed_share": 0.831,
+      "auto_routed_precision": 0.9807460890493381,
+      "auto_routed_errors": 16,
+      "human_queue_model_accuracy": 0.6627218934911243
+    },
+    "test": {
+      "threshold": 0.9023456336990503,
+      "n": 3080,
+      "n_auto_routed": 2553,
+      "n_to_human": 527,
+      "auto_routed_share": 0.8288961038961039,
+      "auto_routed_precision": 0.9851155503329416,
+      "auto_routed_errors": 38,
+      "human_queue_model_accuracy": 0.7058823529411765
+    }
+  },
+  "sweep": [
+    {
+      "target_precision": 0.9,
+      "threshold": 0.22288601785785525,
+      "val": {
+        "threshold": 0.22288601785785525,
+        "n": 1000,
+        "n_auto_routed": 1000,
+        "n_to_human": 0,
+        "auto_routed_share": 1.0,
+        "auto_routed_precision": 0.927,
+        "auto_routed_errors": 73,
+        "human_queue_model_accuracy": null
+      },
+      "test": {
+        "threshold": 0.22288601785785525,
+        "n": 3080,
+        "n_auto_routed": 3070,
+        "n_to_human": 10,
+        "auto_routed_share": 0.9967532467532467,
+        "auto_routed_precision": 0.9403908794788274,
+        "auto_routed_errors": 183,
+        "human_queue_model_accuracy": 0.0
+      }
+    },
+    {
+      "target_precision": 0.95,
+      "threshold": 0.5045665119496272,
+      "val": {
+        "threshold": 0.5045665119496272,
+        "n": 1000,
+        "n_auto_routed": 952,
+        "n_to_human": 48,
+        "auto_routed_share": 0.952,
+        "auto_routed_precision": 0.9506302521008403,
+        "auto_routed_errors": 47,
+        "human_queue_model_accuracy": 0.4583333333333333
+      },
+      "test": {
+        "threshold": 0.5045665119496272,
+        "n": 3080,
+        "n_auto_routed": 2968,
+        "n_to_human": 112,
+        "auto_routed_share": 0.9636363636363636,
+        "auto_routed_precision": 0.9555256064690026,
+        "auto_routed_errors": 132,
+        "human_queue_model_accuracy": 0.45535714285714285
+      }
+    },
+    {
+      "target_precision": 0.97,
+      "threshold": 0.7759869305654165,
+      "val": {
+        "threshold": 0.7759869305654165,
+        "n": 1000,
+        "n_auto_routed": 898,
+        "n_to_human": 102,
+        "auto_routed_share": 0.898,
+        "auto_routed_precision": 0.9710467706013363,
+        "auto_routed_errors": 26,
+        "human_queue_model_accuracy": 0.5392156862745098
+      },
+      "test": {
+        "threshold": 0.7759869305654165,
+        "n": 3080,
+        "n_auto_routed": 2758,
+        "n_to_human": 322,
+        "auto_routed_share": 0.8954545454545455,
+        "auto_routed_precision": 0.9746192893401016,
+        "auto_routed_errors": 70,
+        "human_queue_model_accuracy": 0.6180124223602484
+      }
+    },
+    {
+      "target_precision": 0.98,
+      "threshold": 0.9023456336990503,
+      "val": {
+        "threshold": 0.9023456336990503,
+        "n": 1000,
+        "n_auto_routed": 831,
+        "n_to_human": 169,
+        "auto_routed_share": 0.831,
+        "auto_routed_precision": 0.9807460890493381,
+        "auto_routed_errors": 16,
+        "human_queue_model_accuracy": 0.6627218934911243
+      },
+      "test": {
+        "threshold": 0.9023456336990503,
+        "n": 3080,
+        "n_auto_routed": 2553,
+        "n_to_human": 527,
+        "auto_routed_share": 0.8288961038961039,
+        "auto_routed_precision": 0.9851155503329416,
+        "auto_routed_errors": 38,
+        "human_queue_model_accuracy": 0.7058823529411765
+      }
+    },
+    {
+      "target_precision": 0.99,
+      "threshold": 0.9545464008977302,
+      "val": {
+        "threshold": 0.9545464008977302,
+        "n": 1000,
+        "n_auto_routed": 741,
+        "n_to_human": 259,
+        "auto_routed_share": 0.741,
+        "auto_routed_precision": 0.99055330634278,
+        "auto_routed_errors": 7,
+        "human_queue_model_accuracy": 0.7451737451737451
+      },
+      "test": {
+        "threshold": 0.9545464008977302,
+        "n": 3080,
+        "n_auto_routed": 2291,
+        "n_to_human": 789,
+        "auto_routed_share": 0.7438311688311688,
+        "auto_routed_precision": 0.9903972064600611,
+        "auto_routed_errors": 22,
+        "human_queue_model_accuracy": 0.7832699619771863
+      }
+    }
+  ],
+  "top_confused_pairs_test": [
+    {
+      "true": "declined_transfer",
+      "predicted": "declined_card_payment",
+      "count": 5
+    },
+    {
+      "true": "pending_transfer",
+      "predicted": "transfer_not_received_by_recipient",
+      "count": 4
+    },
+    {
+      "true": "card_arrival",
+      "predicted": "card_delivery_estimate",
+      "count": 4
+    },
+    {
+      "true": "balance_not_updated_after_bank_transfer",
+      "predicted": "transfer_not_received_by_recipient",
+      "count": 3
+    },
+    {
+      "true": "transfer_not_received_by_recipient",
+      "predicted": "balance_not_updated_after_bank_transfer",
+      "count": 3
+    },
+    {
+      "true": "pin_blocked",
+      "predicted": "change_pin",
+      "count": 3
+    },
+    {
+      "true": "pending_transfer",
+      "predicted": "balance_not_updated_after_bank_transfer",
+      "count": 3
+    },
+    {
+      "true": "why_verify_identity",
+      "predicted": "verify_my_identity",
+      "count": 3
+    },
+    {
+      "true": "top_up_reverted",
+      "predicted": "top_up_failed",
+      "count": 3
+    },
+    {
+      "true": "fiat_currency_support",
+      "predicted": "exchange_via_app",
+      "count": 3
+    }
+  ],
+  "weakest_intents_test_f1": [
+    {
+      "intent": "balance_not_updated_after_bank_transfer",
+      "f1": 0.8048780487804876
+    },
+    {
+      "intent": "topping_up_by_card",
+      "f1": 0.8148148148148149
+    },
+    {
+      "intent": "compromised_card",
+      "f1": 0.8157894736842106
+    },
+    {
+      "intent": "pending_transfer",
+      "f1": 0.8285714285714285
+    },
+    {
+      "intent": "transfer_not_received_by_recipient",
+      "f1": 0.8333333333333334
+    },
+    {
+      "intent": "declined_transfer",
+      "f1": 0.8571428571428571
+    },
+    {
+      "intent": "lost_or_stolen_card",
+      "f1": 0.8607594936708861
+    },
+    {
+      "intent": "top_up_failed",
+      "f1": 0.8674698795180723
+    }
+  ],
+  "reliability_test": {
+    "before": [
+      {
+        "bin": [
+          0.2,
+          0.30000000000000004
+        ],
+        "n": 3,
+        "mean_confidence": 0.27610803855207816,
+        "accuracy": 0.0
+      },
+      {
+        "bin": [
+          0.30000000000000004,
+          0.4
+        ],
+        "n": 11,
+        "mean_confidence": 0.3499828951520692,
+        "accuracy": 0.18181818181818182
+      },
+      {
+        "bin": [
+          0.4,
+          0.5
+        ],
+        "n": 14,
+        "mean_confidence": 0.4594963110278415,
+        "accuracy": 0.2857142857142857
+      },
+      {
+        "bin": [
+          0.5,
+          0.6000000000000001
+        ],
+        "n": 33,
+        "mean_confidence": 0.5402289776564104,
+        "accuracy": 0.48484848484848486
+      },
+      {
+        "bin": [
+          0.6000000000000001,
+          0.7000000000000001
+        ],
+        "n": 42,
+        "mean_confidence": 0.6516382906568604,
+        "accuracy": 0.5238095238095238
+      },
+      {
+        "bin": [
+          0.7000000000000001,
+          0.8
+        ],
+        "n": 55,
+        "mean_confidence": 0.7536068362721149,
+        "accuracy": 0.6545454545454545
+      },
+      {
+        "bin": [
+          0.8,
+          0.9
+        ],
+        "n": 90,
+        "mean_confidence": 0.8618647968802537,
+        "accuracy": 0.6888888888888889
+      },
+      {
+        "bin": [
+          0.9,
+          1.0
+        ],
+        "n": 2832,
+        "mean_confidence": 0.9966782971290474,
+        "accuracy": 0.9692796610169492
+      }
+    ],
+    "after": [
+      {
+        "bin": [
+          0.1,
+          0.2
+        ],
+        "n": 5,
+        "mean_confidence": 0.1676147561084472,
+        "accuracy": 0.0
+      },
+      {
+        "bin": [
+          0.2,
+          0.30000000000000004
+        ],
+        "n": 16,
+        "mean_confidence": 0.2547037559989653,
+        "accuracy": 0.1875
+      },
+      {
+        "bin": [
+          0.30000000000000004,
+          0.4
+        ],
+        "n": 25,
+        "mean_confidence": 0.34987012621834795,
+        "accuracy": 0.36
+      },
+      {
+        "bin": [
+          0.4,
+          0.5
+        ],
+        "n": 63,
+        "mean_confidence": 0.4519149173034549,
+        "accuracy": 0.5714285714285714
+      },
+      {
+        "bin": [
+          0.5,
+          0.6000000000000001
+        ],
+        "n": 65,
+        "mean_confidence": 0.5486270757515033,
+        "accuracy": 0.6307692307692307
+      },
+      {
+        "bin": [
+          0.6000000000000001,
+          0.7000000000000001
+        ],
+        "n": 83,
+        "mean_confidence": 0.6520891327345422,
+        "accuracy": 0.7228915662650602
+      },
+      {
+        "bin": [
+          0.7000000000000001,
+          0.8
+        ],
+        "n": 86,
+        "mean_confidence": 0.7481845608834462,
+        "accuracy": 0.7674418604651163
+      },
+      {
+        "bin": [
+          0.8,
+          0.9
+        ],
+        "n": 178,
+        "mean_confidence": 0.8576317621226052,
+        "accuracy": 0.848314606741573
+      },
+      {
+        "bin": [
+          0.9,
+          1.0
+        ],
+        "n": 2559,
+        "mean_confidence": 0.9836892747057343,
+        "accuracy": 0.9851504493942946
+      }
+    ]
+  },
+  "scope": "threshold and T chosen on the 1,000-row val split; numbers under 'test' are the 3,080-row test"
+}
