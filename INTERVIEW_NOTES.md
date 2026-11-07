@@ -92,7 +92,8 @@ per-epoch curves, final metrics and its report JSON; the INT8 bundle is register
 - Only one LLM size (1.5B) and one prompt; no few-shot or fine-tuned LLM rung.
 - CPU latency was measured on a laptop shared with other jobs (4 threads); treat absolute ms as
   indicative, ratios as more reliable.
-- The Dockerfile has never been built (Docker is not installed locally) and the CI workflow has not run.
+- The Docker image is only verified in CI (build + `/health` and `/predict` smoke test against a tiny dummy
+  bundle). Docker is not installed locally, and the image has never been deployed or load-tested.
 
 ## Likely interview questions
 

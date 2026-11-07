@@ -178,10 +178,11 @@ and the model version. `GET /health` reports the loaded bundle. The bundle (INT8
 docker build -t intent-router . && docker run -p 8000:8000 -v $PWD/bundle:/models:ro intent-router
 ```
 
-**The Dockerfile is untested locally** (Docker is not installed on the development laptop). The CI
-workflow (`.github/workflows/ci.yml`) runs ruff + pytest and then builds the image and smoke-tests
-`/health` and `/predict` against a tiny hand-built ONNX bundle; **it has not run yet** because the repo
-has not been pushed.
+**The Docker image is verified in CI**, not on the development laptop (Docker is not installed there).
+The CI workflow (`.github/workflows/ci.yml`) runs ruff + pytest, then builds the image and smoke-tests
+`/health` and `/predict` against a tiny hand-built ONNX bundle. Both jobs passed on the first run
+([run 42404136384](https://github.com/fahranalam04-cmd/support-intent-finetune/actions/runs/42404136384), 2026-11-07). The image has
+not been deployed anywhere.
 
 ## Experiment tracking
 
