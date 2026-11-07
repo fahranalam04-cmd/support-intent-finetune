@@ -1,0 +1,26 @@
+{
+  "source": "https://huggingface.co/datasets/PolyAI/banking77",
+  "revision": "1846984189f2bc0ac51c6fc3a600fa9e1714e0c6",
+  "license": "CC-BY-4.0",
+  "n_labels": 77,
+  "raw_rows": {
+    "train": 10003,
+    "test": 3080
+  },
+  "removed_train_exact_duplicates": 4,
+  "removed_train_rows_overlapping_test": 7,
+  "test_exact_duplicates_kept": 1,
+  "rows": {
+    "train": 8992,
+    "val": 1000,
+    "test": 3080
+  },
+  "train_rows_per_class": {
+    "min": 31,
+    "max": 168
+  },
+  "test_rows_per_class": 40,
+  "val_fraction": 0.1,
+  "seed": 42,
+  "leakage_check": "no normalised text shared between train/val/test"
+}

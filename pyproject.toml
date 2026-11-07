@@ -1,0 +1,78 @@
+[project]
+name = "support-intent-finetune"
+version = "0.1.0"
+description = "Routing customer-support messages to 77 Banking77 intents: TF-IDF vs zero-shot LLM vs full fine-tune vs LoRA, then ONNX INT8 serving."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Fahran Alam" }]
+requires-python = ">=3.12,<3.13"
+# Core = what the serving container needs (no torch / transformers).
+dependencies = [
+    "numpy>=2.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.7",
+    "onnxruntime>=1.20",
+    "tokenizers>=0.20",
+]
+
+[project.optional-dependencies]
+# Everything needed to reproduce the experiments (GPU training, MLflow, ONNX export).
+train = [
+    "torch>=2.6",
+    "transformers>=4.48",
+    "peft>=0.14",
+    "accelerate>=1.0",
+    "huggingface-hub>=0.26",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "scikit-learn>=1.5",
+    "mlflow>=2.18",
+    "matplotlib>=3.9",
+    "onnx>=1.17",
+    "onnxscript>=0.1",
+    "psutil>=6.0",
+]
+
+[project.scripts]
+intent-router = "intent_router.pipeline:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "httpx>=0.27",
+    "onnx>=1.17",
+    "scikit-learn>=1.5",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/intent_router"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+ignore = ["N803", "N806", "N812", "RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,20 @@
+# environments / caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# heavy artifacts live on D:/ml-portfolio (never committed)
+data/
+models/
+mlruns/
+mlartifacts/
+*.db
+*.onnx
+*.onnx.data
+*.safetensors
+*.npy
+*.parquet
+dummy_bundle/

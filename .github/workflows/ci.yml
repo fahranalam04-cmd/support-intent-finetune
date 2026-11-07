@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.5"
+      - name: Install core + dev deps (CPU only, no torch / no model downloads)
+        run: uv sync --frozen --python 3.12
+      - name: Ruff
+        run: |
+          uv run --frozen ruff check src tests
+          uv run --frozen ruff format --check src tests
+      - name: Pytest
+        run: uv run --frozen pytest
+
+  docker-smoke:
+    needs: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.5"
+      - name: Build a tiny dummy model bundle (hand-written ONNX graph, no download)
+        run: |
+          uv sync --frozen --python 3.12
+          uv run --frozen python -m intent_router.service.dummy ./dummy_bundle
+      - name: Build image
+        run: docker build -t intent-router:ci .
+      - name: Run container and smoke-test /health and /predict
+        run: |
+          docker run -d --name api -p 8000:8000 -v "$PWD/dummy_bundle:/models:ro" intent-router:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8000/health
+          curl -sf -X POST http://127.0.0.1:8000/predict -H 'content-type: application/json' \
+            -d '{"text": "my card was stolen", "top_k": 3}' | tee resp.json
+          python3 -c "import json; r = json.load(open('resp.json')); assert r['intent'] == 'lost_or_stolen_card' and r['auto_route'] is True and len(r['top_k']) == 3, r"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/predict -H 'content-type: application/json' -d '{"text": "   "}')" = "422"
+      - name: Container logs
+        if: always()
+        run: docker logs api || true

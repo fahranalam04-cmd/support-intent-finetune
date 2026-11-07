@@ -1,0 +1,12 @@
+{
+  "criterion": "highest validation macro-F1 (test never used for selection)",
+  "best_run": "lora_distilroberta-base",
+  "best_preset": "lora-distilroberta",
+  "val_macro_f1": {
+    "tfidf_logreg": 0.9052200708635463,
+    "qwen2.5-1.5b-instruct_zeroshot": 0.44659047333625707,
+    "full_ft_distilroberta-base": 0.9147594506902,
+    "lora_distilroberta-base": 0.9286295097553662,
+    "lora_roberta-large": 0.9266378186868294
+  }
+}
