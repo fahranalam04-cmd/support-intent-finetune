@@ -2,8 +2,8 @@
 
 Export uses the torch.export-based ONNX exporter with weights in an external-data file (peak RAM ~ the
 PyTorch model itself). INT8 uses `quantize.quantize_streaming` (see that module for why); for models small
-enough, onnxruntime's own `quantize_dynamic` is run on a TorchScript export as a reference implementation
-and both are reported side by side.
+enough, onnxruntime's own `quantize_dynamic` is run on a TorchScript export as a second
+candidate. The INT8 file that ships is the candidate with the best validation macro-F1.
 
 Benchmark protocol (CPU only, CUDA hidden):
 * end-to-end latency per message = tokenisation + inference, batch 1, after 20 warm-up calls,
@@ -258,40 +258,38 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
     fp32 = out_dir / "model_fp32.onnx"
     export_onnx(model, tok, fp32)
     mem["after_export"] = peak_rss_gb()
-    # --- reference: onnxruntime's own quantiser on a TorchScript export (only where it fits in RAM)
-    ref_int8 = out_dir / "reference_int8_ort.onnx"
+    # --- INT8 candidates. Streaming quantiser always (RAM-safe at any size); onnxruntime's own
+    # quantize_dynamic on a TorchScript export only where it fits in RAM. The served INT8 file is the
+    # candidate with the best *validation* macro-F1 (test is only used for the report below).
+    cands: dict[str, Path] = {}
     if n_params < 150e6:
         legacy = out_dir / "reference_fp32_torchscript.onnx"
         export_onnx_legacy(model, tok, legacy)
-        ort_quantize(legacy, ref_int8, per_channel=False)
+        cands["onnxruntime_per_tensor"] = out_dir / "int8_onnxruntime_per_tensor.onnx"
+        ort_quantize(legacy, cands["onnxruntime_per_tensor"], per_channel=False)
         legacy.unlink()
     del model, tfn
     gc.collect()
-
-    # --- INT8 (streaming quantiser): per-tensor vs per-column weight scales, chosen on val macro-F1
-    val_choice, qstats = {}, {}
+    qstats = {}
     for pc in (False, True):
-        q = out_dir / f"model_int8{'_pc' if pc else ''}.onnx"
-        qstats[f"per_channel={pc}"] = quantize_streaming(fp32, q, per_channel=pc)
-        pred = OnnxIntentPredictor(out_dir, model_file=q.name, threads=THREADS)
+        name = f"streaming_per_{'channel' if pc else 'tensor'}"
+        cands[name] = out_dir / f"int8_{name}.onnx"
+        qstats[name] = quantize_streaming(fp32, cands[name], per_channel=pc)
+    mem["after_quantize"] = peak_rss_gb()
+    val_choice = {}
+    for name, path in cands.items():
+        pred = OnnxIntentPredictor(out_dir, model_file=path.name, threads=THREADS)
         vl = logits_batch1(pred.logits, s.val_text)
-        val_choice[f"per_channel={pc}"] = evaluate_probs(softmax(vl), s.val_label, s.label_names)["macro_f1"]
+        val_choice[name] = evaluate_probs(softmax(vl), s.val_label, s.label_names)["macro_f1"]
         del pred
         gc.collect()
-    mem["after_quantize"] = peak_rss_gb()
-    per_channel = val_choice["per_channel=True"] > val_choice["per_channel=False"]
-    int8 = out_dir / "model_int8.onnx"
-    if per_channel:
-        shutil.move(out_dir / "model_int8_pc.onnx", int8)
-    else:
-        (out_dir / "model_int8_pc.onnx").unlink()
-    print(f"[optimize] int8 val macro-F1 {val_choice} -> per_channel={per_channel}", flush=True)
+    chosen = max(val_choice, key=val_choice.get)
+    shutil.copy2(cands[chosen], out_dir / "model_int8.onnx")
+    print(f"[optimize] int8 val macro-F1 {val_choice} -> {chosen}", flush=True)
 
     serving_cal = None
     variants = [("onnx_fp32", "model_fp32.onnx"), ("onnx_int8", "model_int8.onnx")]
-    if ref_int8.exists():
-        variants.append(("reference_onnxruntime_int8", ref_int8.name))
-    int8_pred = None
+    variants += [(f"int8_candidate_{n}", p.name) for n, p in cands.items() if n != chosen]
     for variant, fname in variants:
         pred = OnnxIntentPredictor(out_dir, model_file=fname, threads=THREADS)
         lat = latency(pred.logits, s.test_text)
@@ -304,11 +302,7 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
         if variant == "onnx_fp32":
             rows[variant]["max_abs_logit_diff_vs_pytorch"] = float(np.abs(logits - t_logits).max())
         if variant == "onnx_int8":
-            int8_pred = logits.argmax(1)
-        if variant == "reference_onnxruntime_int8":
-            agree = float((logits.argmax(1) == int8_pred).mean())
-            rows[variant]["prediction_agreement_with_streaming_int8"] = agree
-            rows[variant]["note"] = "onnxruntime quantize_dynamic on a TorchScript export (reference only)"
+            rows[variant]["int8_method"] = chosen
         if variant == "onnx_int8" and calibrate_for_serving:
             # the served model is INT8, so its temperature / threshold are re-fitted on its own val logits
             vl = logits_batch1(pred.logits, s.val_text)
@@ -321,20 +315,24 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
                 "target_precision": config.TARGET_PRECISION,
                 "fitted_on": "val (1,000 rows), INT8 ONNX logits",
                 "test_routing": routing_report(pt.max(1), pt.argmax(1) == s.test_label, thr),
+                "test_ece_before_temperature": evaluate_probs(softmax(logits), s.test_label, s.label_names)[
+                    "ece"
+                ],
                 "test_ece_after_temperature": evaluate_probs(pt, s.test_label, s.label_names)["ece"],
             }
         print(f"[optimize] {run_name} {variant}: {rows[variant]}", flush=True)
         del pred
         gc.collect()
+    for path in cands.values():
+        path.unlink()
 
     fp, i8, pt_ = rows["onnx_fp32"], rows["onnx_int8"], rows["pytorch_fp32"]
     summary = {
         "run_name": run_name,
         "params": n_params,
-        "int8_per_channel": per_channel,
-        "int8_val_macro_f1_choice": val_choice,
-        "int8_quantizer": "intent_router.quantize.quantize_streaming",
-        "int8_quantizer_stats": qstats[f"per_channel={per_channel}"],
+        "int8_selected": chosen,
+        "int8_val_macro_f1_by_candidate": val_choice,
+        "streaming_quantizer_stats": qstats,
         "variants": rows,
         "int8_vs_pytorch_fp32": {
             "size_reduction_x": pt_["size_mb"] / i8["size_mb"],
@@ -363,7 +361,7 @@ def optimize_run(run_name: str, s: Splits, calibrate_for_serving: bool) -> dict[
                 "pad_token": tok.pad_token,
                 "version": f"{run_name}-int8",
                 "quantization": "onnxruntime dynamic INT8",
-                "per_channel": per_channel,
+                "int8_method": chosen,
             },
         )
     return summary

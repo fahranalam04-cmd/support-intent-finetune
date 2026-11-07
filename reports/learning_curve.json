@@ -1,0 +1,87 @@
+{
+  "fractions": [
+    0.1,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "note": "stratified train subsets (seed 42); val and the full 3,080-row test set are fixed; encoder max_epochs scaled by 1/sqrt(fraction) with early stopping on val macro-F1; TF-IDF keeps its val-tuned config; single seed per point",
+  "rows": [
+    {
+      "method": "lora_distilroberta-base",
+      "fraction": 0.1,
+      "n_train": 899,
+      "val_macro_f1": 0.8173154821390658,
+      "test_accuracy": 0.814935064935065,
+      "test_macro_f1": 0.8132094787507832,
+      "epochs_run": 15,
+      "max_epochs": 48,
+      "train_wall_seconds": 29.765867199981585
+    },
+    {
+      "method": "lora_distilroberta-base",
+      "fraction": 0.25,
+      "n_train": 2246,
+      "val_macro_f1": 0.875966491801624,
+      "test_accuracy": 0.8818181818181818,
+      "test_macro_f1": 0.8813430982523195,
+      "epochs_run": 16,
+      "max_epochs": 30,
+      "train_wall_seconds": 61.15781420003623
+    },
+    {
+      "method": "lora_distilroberta-base",
+      "fraction": 0.5,
+      "n_train": 4495,
+      "val_macro_f1": 0.8992067771425314,
+      "test_accuracy": 0.9090909090909091,
+      "test_macro_f1": 0.9087215256440552,
+      "epochs_run": 19,
+      "max_epochs": 22,
+      "train_wall_seconds": 138.41818569996394
+    },
+    {
+      "method": "lora_distilroberta-base",
+      "fraction": 1.0,
+      "n_train": 8992,
+      "val_macro_f1": 0.9286295097553662,
+      "test_accuracy": 0.9373376623376624,
+      "test_macro_f1": 0.9371830653556563,
+      "epochs_run": 15,
+      "max_epochs": 15,
+      "train_wall_seconds": 175.28574359999038
+    },
+    {
+      "method": "tfidf_logreg",
+      "fraction": 0.1,
+      "n_train": 899,
+      "val_macro_f1": 0.7285758113763466,
+      "test_accuracy": 0.7438311688311688,
+      "test_macro_f1": 0.738638854765082
+    },
+    {
+      "method": "tfidf_logreg",
+      "fraction": 0.25,
+      "n_train": 2246,
+      "val_macro_f1": 0.834492092688861,
+      "test_accuracy": 0.8467532467532467,
+      "test_macro_f1": 0.8453891409375117
+    },
+    {
+      "method": "tfidf_logreg",
+      "fraction": 0.5,
+      "n_train": 4495,
+      "val_macro_f1": 0.8791441915655064,
+      "test_accuracy": 0.8938311688311689,
+      "test_macro_f1": 0.8939354968392069
+    },
+    {
+      "method": "tfidf_logreg",
+      "fraction": 1.0,
+      "n_train": 8992,
+      "val_macro_f1": 0.9052200708635463,
+      "test_accuracy": 0.9133116883116883,
+      "test_macro_f1": 0.9135233604029028
+    }
+  ]
+}
