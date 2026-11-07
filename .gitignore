@@ -7,8 +7,8 @@ __pycache__/
 *.egg-info/
 
 # heavy artifacts live on D:/ml-portfolio (never committed)
-data/
-models/
+/data/
+/models/
 mlruns/
 mlartifacts/
 *.db
