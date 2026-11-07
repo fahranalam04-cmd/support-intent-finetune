@@ -1,0 +1,11 @@
+{
+ "_generated": "2026-11-07",
+ "purpose": "Re-measure of batch-1 CPU latency for the served model after all other jobs on the laptop had stopped. reports/onnx_benchmark.json was measured while three other projects were running on the same CPU.",
+ "model": "lora_distilroberta-base",
+ "protocol": "Same latency() function, 500-message seeded test sample, 20 warm-up calls, batch 1, tokenise + infer, 4 threads, i7-11800H, Windows 10. Latency only; accuracy is unchanged and comes from onnx_benchmark.json.",
+ "pytorch_fp32": {"latency_ms_p50": 24.883, "latency_ms_p95": 30.287, "latency_ms_mean": 25.129, "throughput_msgs_per_s_batch1": 39.79, "n_latency_msgs": 500},
+ "onnx_fp32": {"latency_ms_p50": 9.502, "latency_ms_p95": 16.971, "latency_ms_mean": 10.427, "throughput_msgs_per_s_batch1": 95.90, "n_latency_msgs": 500},
+ "onnx_int8": {"latency_ms_p50": 4.356, "latency_ms_p95": 7.572, "latency_ms_mean": 4.700, "throughput_msgs_per_s_batch1": 212.78, "n_latency_msgs": 500},
+ "p50_speedup_int8_vs_pytorch": 5.712,
+ "p50_speedup_int8_vs_onnx_fp32": 2.181
+}

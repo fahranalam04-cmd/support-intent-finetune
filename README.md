@@ -87,6 +87,8 @@ Most-confused intent pairs on test (true → predicted, count): `declined_transf
 
 ### Optimisation: ONNX + INT8 on CPU (`reports/onnx_benchmark.json`)
 
+> **Idle-machine re-check** (`reports/latency_recheck_idle.json`): the table below was measured while three other jobs shared the CPU. Re-measured on an idle machine with the same protocol, batch-1 p50 is 24.9 ms (PyTorch fp32), 9.5 ms (ONNX fp32) and 4.4 ms (ONNX INT8): a 5.7x speedup vs PyTorch and 2.2x vs ONNX fp32. Accuracy figures are unaffected.
+
 Served model = DistilRoBERTa LoRA (merged). CPU only: 11th Gen Intel Core i7-11800H, **4 threads**
 (onnxruntime 1.31 / torch 2.11, Windows 10). Latency = end-to-end per message (tokenise + infer),
 **batch 1**, over a fixed random sample of 500 test messages after 20 warm-ups. Accuracy = **full
